@@ -304,10 +304,6 @@ var server = net.createServer(function(socket) {
       case SMFIC_ABORT:
         // Abort (cancel current message and get ready to process a new one).
         // An abort packet doesn't need a response.
-        if (ctx.socket) {
-          ctx.socket.end();
-          ctx.socket = null;
-        }
         call_hooks('abort');
         break;
       case SMFIC_BODY:
@@ -438,13 +434,21 @@ var server = net.createServer(function(socket) {
         milter.emit('error', new Error('unknown milter packet type ' + command));
     }
   };
-
+  socket.on('close', function(){
+    ctx.socket = null;
+  });
+  
+  socket.on('end', function(){
+    ctx.socket = null;
+  });
+  
   socket.on('data', function(data) {
     queue = Buffer.concat([queue, data]);
     check_packets();
   });
 
   socket.on('error', function(error) {
+    ctx.socket = null;
     milter.emit('error', error);
   });
 });
